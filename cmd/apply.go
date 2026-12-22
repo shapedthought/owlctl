@@ -154,13 +154,18 @@ func applyJob(configFile string) {
 	}
 
 	// Apply the job configuration
-	if err := applyVBRJob(finalSpec, profile); err != nil {
+	pending, err := applyVBRJob(finalSpec, profile)
+	if err != nil {
 		var reported alreadyReportedError
 		if errors.As(err, &reported) {
 			// The warning above already carries VBR's message; just fail.
 			os.Exit(ExitError)
 		}
 		log.Fatalf("Failed to apply job: %v", err)
+	}
+
+	if pending {
+		os.Exit(ExitPendingApproval) // Pending-approval message already printed
 	}
 
 	fmt.Printf("\n✓ Successfully applied job: %s\n", finalSpec.Metadata.Name)
@@ -298,8 +303,12 @@ func applyGroup(group string) {
 			fmt.Println()
 		} else {
 			// Apply the job
-			if err := applyVBRJob(mergedSpec, profile); err != nil {
+			pending, err := applyVBRJob(mergedSpec, profile)
+			if err != nil {
 				result.Error = err
+			} else if pending {
+				result.Action = "pending-approval"
+				result.Pending = true
 			} else {
 				if existedBefore {
 					result.Action = "updated"
@@ -314,20 +323,9 @@ func applyGroup(group string) {
 
 	printGroupApplySummary(group, results)
 
-	// Determine exit code
-	successCount := 0
-	for _, r := range results {
-		if r.Error == nil {
-			successCount++
-		}
+	if code := groupApplyExitCode(results); code != ExitSuccess {
+		os.Exit(code)
 	}
-
-	if successCount == 0 {
-		os.Exit(ExitError)
-	} else if successCount < len(results) {
-		os.Exit(ExitPartialApply)
-	}
-	// All succeeded — exit 0 (default)
 }
 
 // needsConfigOverlay checks if we should try to use owlctl.yaml overlay
@@ -518,7 +516,8 @@ func cleanCredentialsPerMachine(gc map[string]interface{}, fallback []interface{
 
 // applyVBRJob creates or updates a VBR job based on the specification.
 // Delegates to the generic applyResourceSpec infrastructure.
-func applyVBRJob(spec resources.ResourceSpec, profile models.Profile) error {
+// It returns pending=true when VBR answered 202 (four-eyes approval pending).
+func applyVBRJob(spec resources.ResourceSpec, profile models.Profile) (bool, error) {
 	// Ensure the payload name matches metadata.name so the API lookup key
 	// and the body sent to VBR stay consistent (e.g. after overlay changes).
 	if spec.Spec == nil {
@@ -530,9 +529,9 @@ func applyVBRJob(spec resources.ResourceSpec, profile models.Profile) error {
 
 	result := applyResourceSpec(spec, jobApplyConfig, profile, false, nil)
 	if result.Error != nil {
-		return result.Error
+		return false, result.Error
 	}
-	return nil
+	return result.Pending, nil
 }
 
 func init() {

@@ -182,7 +182,7 @@ Default API versions owlctl ships with (override per profile in `profiles.json`)
 | VB for Azure | 5.0 | - |
 | VB for GCP | 1.0 | 1.2-rev0 |
 
-> **Upgrading:** existing `profiles.json` files keep the old VBR API version. Re-run `owlctl init profiles` to pick up `1.3-rev3` (VBR 13.2).
+> **Upgrading:** existing `profiles.json` files keep the old VBR API version. Re-run `owlctl init profiles` to pick up `1.3-rev3` (VBR 13.2). Note that `owlctl init profiles` overwrites `profiles.json`; if you customized it, edit `x-api-version` (and `apiVersion`) for `vbr` directly instead.
 
 
 **To change API version:** Edit the `profiles.json` file and update the `api_version` or `x-api-version` field.

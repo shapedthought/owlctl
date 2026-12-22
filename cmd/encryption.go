@@ -523,6 +523,10 @@ Exit Codes:
 				return // Dry-run output already printed
 			}
 
+			if result.Pending {
+				os.Exit(ExitPendingApproval) // Pending-approval message already printed
+			}
+
 			fmt.Printf("\nSuccessfully %s KMS server: %s\n", result.Action, result.ResourceName)
 		} else {
 			log.Fatal("Provide a spec file or use --group")

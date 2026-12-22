@@ -1,5 +1,11 @@
 package models
 
+import (
+	"encoding/json"
+
+	"gopkg.in/yaml.v3"
+)
+
 type VbrJobGet struct {
 	IsHighPriority  bool `json:"isHighPriority" yaml:"isHighPriority"`
 	VirtualMachines struct {
@@ -139,7 +145,7 @@ type Storage struct {
 		} `json:"yearly" yaml:"yearly"`
 	} `json:"gfsPolicy" yaml:"gfsPolicy"`
 	AdvancedSettings struct {
-		BackupModeType  string `json:"backupModeType" yaml:"backupModeType"`
+		BackupModeType string `json:"backupModeType" yaml:"backupModeType"`
 		SyntheticFulls struct {
 			IsEnabled bool     `json:"isEnabled" yaml:"isEnabled"`
 			Days      []string `json:"days" yaml:"days"`
@@ -199,11 +205,11 @@ type Storage struct {
 			ExcludeSwapFileBlocks    bool   `json:"excludeSwapFileBlocks" yaml:"excludeSwapFileBlocks"`
 			ExcludeDeletedFileBlocks bool   `json:"excludeDeletedFileBlocks" yaml:"excludeDeletedFileBlocks"`
 			Encryption               struct {
-				IsEnabled                   bool        `json:"isEnabled" yaml:"isEnabled"`
-				EncryptionType              string      `json:"encryptionType,omitempty" yaml:"encryptionType,omitempty"`
-				EncryptionPasswordID        string      `json:"encryptionPasswordId,omitempty" yaml:"encryptionPasswordId,omitempty"`
-				EncryptionPasswordUniqueID  string      `json:"encryptionPasswordUniqueId,omitempty" yaml:"encryptionPasswordUniqueId,omitempty"`
-				KmsServerID                 string      `json:"kmsServerId,omitempty" yaml:"kmsServerId,omitempty"`
+				IsEnabled                  bool   `json:"isEnabled" yaml:"isEnabled"`
+				EncryptionType             string `json:"encryptionType,omitempty" yaml:"encryptionType,omitempty"`
+				EncryptionPasswordID       string `json:"encryptionPasswordId,omitempty" yaml:"encryptionPasswordId,omitempty"`
+				EncryptionPasswordUniqueID string `json:"encryptionPasswordUniqueId,omitempty" yaml:"encryptionPasswordUniqueId,omitempty"`
+				KmsServerID                string `json:"kmsServerId,omitempty" yaml:"kmsServerId,omitempty"`
 				// Legacy fields from older API versions (keep for backward compatibility)
 				EncryptionPasswordIDOrNull string      `json:"encryptionPasswordIdOrNull,omitempty" yaml:"encryptionPasswordIdOrNull,omitempty"`
 				EncryptionPasswordTag      interface{} `json:"encryptionPasswordTag,omitempty" yaml:"encryptionPasswordTag,omitempty"`
@@ -305,14 +311,14 @@ type GuestProcessing struct {
 	} `json:"guestFSIndexing" yaml:"guestFSIndexing"`
 	GuestInteractionProxies GuestInteractionProxies `json:"guestInteractionProxies" yaml:"guestInteractionProxies"`
 	GuestCredentials        struct {
-		CredsType                      string        `json:"credsType,omitempty" yaml:"credsType,omitempty"`                         // v1.1 format (deprecated)
-		CredsID                        string        `json:"credsId,omitempty" yaml:"credsId,omitempty"`                             // v1.1 format (deprecated)
-		Credentials                    *struct{
+		CredsType   string `json:"credsType,omitempty" yaml:"credsType,omitempty"` // v1.1 format (deprecated)
+		CredsID     string `json:"credsId,omitempty" yaml:"credsId,omitempty"`     // v1.1 format (deprecated)
+		Credentials *struct {
 			CredentialsID   string `json:"credentialsId" yaml:"credentialsId"`
 			CredentialsType string `json:"credentialsType" yaml:"credentialsType"`
-		}                              `json:"credentials,omitempty" yaml:"credentials,omitempty"`                     // v1.3 format
-		UseAgentManagementCredentials  bool          `json:"useAgentManagementCredentials" yaml:"useAgentManagementCredentials"`     // REQUIRED - don't use omitempty
-		CredentialsPerMachine          []interface{} `json:"credentialsPerMachine" yaml:"credentialsPerMachine"`
+		} `json:"credentials,omitempty" yaml:"credentials,omitempty"` // v1.3 format
+		UseAgentManagementCredentials bool          `json:"useAgentManagementCredentials" yaml:"useAgentManagementCredentials"` // REQUIRED - don't use omitempty
+		CredentialsPerMachine         []interface{} `json:"credentialsPerMachine" yaml:"credentialsPerMachine"`
 	} `json:"guestCredentials" yaml:"guestCredentials"`
 }
 
@@ -391,4 +397,91 @@ type VbrJob struct {
 	Description     string          `json:"description" yaml:"description"`
 	IsDisabled      bool            `json:"isDisabled" yaml:"isDisabled"`
 	VirtualMachines VirtualMachines `json:"virtualMachines" yaml:"virtualMachines"`
+}
+
+// Legacy (pre-1.3-rev2) key names. Older storage-<name>.yaml files and 1.3-rev1
+// payloads use these; they are read as a fallback and never written.
+type legacyStorageKeys struct {
+	AdvancedSettings struct {
+		SynthenticFulls *struct {
+			IsEnabled bool     `json:"isEnabled" yaml:"isEnabled"`
+			Days      []string `json:"days" yaml:"days"`
+		} `json:"synthenticFulls" yaml:"synthenticFulls"`
+		FullBackupMaintenance struct {
+			RemoveData *struct {
+				IsEnabled bool `json:"isEnabled" yaml:"isEnabled"`
+				AfterDays int  `json:"afterDays" yaml:"afterDays"`
+			} `json:"-" yaml:"RemoveData"`
+		} `json:"fullBackupMaintenance" yaml:"fullBackupMaintenance"`
+	} `json:"advancedSettings" yaml:"advancedSettings"`
+}
+
+type storageAlias Storage
+
+func (s *Storage) applyLegacy(l *legacyStorageKeys, hasNewSynthetic, hasNewRemove bool) {
+	if o := l.AdvancedSettings.SynthenticFulls; o != nil && !hasNewSynthetic {
+		s.AdvancedSettings.SyntheticFulls.IsEnabled = o.IsEnabled
+		s.AdvancedSettings.SyntheticFulls.Days = o.Days
+	}
+	if o := l.AdvancedSettings.FullBackupMaintenance.RemoveData; o != nil && !hasNewRemove {
+		s.AdvancedSettings.FullBackupMaintenance.RemoveData.IsEnabled = o.IsEnabled
+		s.AdvancedSettings.FullBackupMaintenance.RemoveData.AfterDays = o.AfterDays
+	}
+}
+
+// UnmarshalYAML accepts the legacy synthenticFulls / RemoveData keys when the
+// current syntheticFulls / removeData keys are absent.
+func (s *Storage) UnmarshalYAML(n *yaml.Node) error {
+	var a storageAlias
+	if err := n.Decode(&a); err != nil {
+		return err
+	}
+	var l legacyStorageKeys
+	if err := n.Decode(&l); err != nil {
+		return err
+	}
+	var raw struct {
+		AdvancedSettings map[string]interface{} `yaml:"advancedSettings"`
+	}
+	_ = n.Decode(&raw)
+	_, hasS := raw.AdvancedSettings["syntheticFulls"]
+	hasR := false
+	if fm, ok := raw.AdvancedSettings["fullBackupMaintenance"].(map[string]interface{}); ok {
+		_, hasR = fm["removeData"]
+	}
+	*s = Storage(a)
+	s.applyLegacy(&l, hasS, hasR)
+	return nil
+}
+
+// UnmarshalJSON accepts the legacy synthenticFulls / RemoveData keys when the
+// current syntheticFulls / removeData keys are absent (exact-case match).
+func (s *Storage) UnmarshalJSON(b []byte) error {
+	var a storageAlias
+	if err := json.Unmarshal(b, &a); err != nil {
+		return err
+	}
+	var raw struct {
+		AdvancedSettings map[string]json.RawMessage `json:"advancedSettings"`
+	}
+	_ = json.Unmarshal(b, &raw)
+	var l legacyStorageKeys
+	hasS := false
+	hasR := false
+	if v, ok := raw.AdvancedSettings["synthenticFulls"]; ok {
+		_ = json.Unmarshal(v, &l.AdvancedSettings.SynthenticFulls)
+	}
+	_, hasS = raw.AdvancedSettings["syntheticFulls"]
+	if v, ok := raw.AdvancedSettings["fullBackupMaintenance"]; ok {
+		var fm map[string]json.RawMessage
+		if json.Unmarshal(v, &fm) == nil {
+			_, hasR = fm["removeData"]
+			if old, ok := fm["RemoveData"]; ok {
+				_ = json.Unmarshal(old, &l.AdvancedSettings.FullBackupMaintenance.RemoveData)
+			}
+		}
+	}
+	*s = Storage(a)
+	s.applyLegacy(&l, hasS, hasR)
+	return nil
 }

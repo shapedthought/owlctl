@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Default VBR REST API version is now `1.3-rev3` (VBR 13.2), up from `1.3-rev1`, in the `owlctl init profiles` defaults and the job export header. Existing users should re-run `owlctl init profiles` to update `profiles.json` (#225).
-- Typed VMware job models follow the `1.3-rev2` renames: `advancedSettings.synthenticFulls` is now `syntheticFulls` and `fullBackupMaintenance.RemoveData` is now `removeData` (#225).
+- Default VBR REST API version is now `1.3-rev3` (VBR 13.2), up from `1.3-rev1`, in the `owlctl init profiles` defaults and the job export header. Existing users can re-run `owlctl init profiles` to update `profiles.json`, but that overwrites the file: if you customized `profiles.json`, edit `x-api-version` for `vbr` directly (#225).
+- Typed VMware job models follow the `1.3-rev2` renames: `advancedSettings.synthenticFulls` is now `syntheticFulls` and `fullBackupMaintenance.RemoveData` is now `removeData`. Legacy `synthenticFulls` / `RemoveData` keys in existing `storage-<name>.yaml` files or `1.3-rev1` payloads are still read; only the new names are written (#225).
+- Apply commands (`job`, `repo`, `repo sobr`, `encryption kms`, `config-backup`, and `--group`) exit `7` when VBR returns `202` pending four-eyes approval, and print no success line. In `--group` summaries pending specs are counted separately from "succeeded" (#225).
 
 ### Fixed
 

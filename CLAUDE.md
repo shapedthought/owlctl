@@ -243,6 +243,7 @@ CRITICAL: 2 security-relevant changes detected
 | `1` | Error - API failure, invalid spec |
 | `5` | Partial apply - Some fields skipped (known immutable) |
 | `6` | Resource not found - Cannot apply (update-only resources) |
+| `7` | Pending approval - VBR returned 202 (four-eyes); nothing applied |
 
 **Diff Commands:**
 | Code | Meaning |
@@ -435,7 +436,7 @@ The codebase uses Go generics for flexible header handling:
 ### API Version Handling
 
 Different products require different API version headers:
-- VBR: `x-api-version: 1.3-rev3` (VBR 13.2; existing users re-run `owlctl init profiles` to update `profiles.json`)
+- VBR: `x-api-version: 1.1-rev0`
 - VONE: `x-api-version: 1.0-rev2`
 - VB365: No x-api-version header
 - See `cmd/init.go` for current version mappings

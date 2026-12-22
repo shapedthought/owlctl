@@ -353,6 +353,10 @@ Supports --overlay for environment-specific overrides and --dry-run to preview c
 			return // dry-run output already printed
 		}
 
+		if result.Pending {
+			os.Exit(ExitPendingApproval) // Pending-approval message already printed
+		}
+
 		fmt.Printf("\nSuccessfully updated configuration backup settings.\n")
 	},
 }

@@ -280,6 +280,7 @@ Apply commands return specific exit codes for automation:
 | `1` | Error (API failure, invalid spec) | Fix and retry |
 | `5` | Partial apply (some fields skipped) | Review skipped fields |
 | `6` | Resource not found (update-only) | Create in VBR console first |
+| `7` | Pending four-eyes approval | Approve in VBR, then re-run apply/diff |
 
 **Example usage in scripts:**
 ```bash
