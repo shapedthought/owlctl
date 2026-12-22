@@ -243,6 +243,7 @@ CRITICAL: 2 security-relevant changes detected
 | `1` | Error - API failure, invalid spec |
 | `5` | Partial apply - Some fields skipped (known immutable) |
 | `6` | Resource not found - Cannot apply (update-only resources) |
+| `7` | Pending approval - VBR returned 202 (four-eyes); nothing applied |
 
 **Diff Commands:**
 | Code | Meaning |

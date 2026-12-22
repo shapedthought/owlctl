@@ -290,6 +290,7 @@ All commands return structured exit codes for CI/CD integration:
 | `1` | Error occurred (API failure, invalid spec) |
 | `5` | Partial apply — some resources succeeded, some failed (batch operations) |
 | `6` | Resource not found — cannot apply (update-only resources like repos, SOBRs, KMS) |
+| `7` | Pending approval — VBR returned 202 (four-eyes); nothing applied yet |
 
 ### CI/CD Example (Diff)
 

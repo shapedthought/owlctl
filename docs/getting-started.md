@@ -572,6 +572,7 @@ rm "$STATE"
 | `1` | Error - API failure or invalid spec |
 | `5` | Partial apply - some fields skipped (known immutable) |
 | `6` | Resource not found - cannot apply (update-only resources) |
+| `7` | Pending approval - VBR returned 202 (four-eyes); nothing applied yet |
 
 ### Diff Commands
 

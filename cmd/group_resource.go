@@ -18,7 +18,8 @@ import (
 type GroupApplyResult struct {
 	SpecPath     string
 	ResourceName string
-	Action       string // "created", "updated", "would-create", "would-update"
+	Action       string // "created", "updated", "would-create", "would-update", "pending-approval"
+	Pending      bool   // True if VBR returned 202 (four-eyes approval pending); nothing applied
 	Error        error
 }
 
@@ -185,6 +186,7 @@ func applyGroupResource(group string, applyCfg ResourceApplyConfig, dryRun bool)
 			result.Error = applyResult.Error
 		} else {
 			result.Action = applyResult.Action
+			result.Pending = applyResult.Pending
 		}
 
 		results = append(results, result)
@@ -192,20 +194,36 @@ func applyGroupResource(group string, applyCfg ResourceApplyConfig, dryRun bool)
 
 	printGroupApplySummary(group, results)
 
-	// Determine exit code
-	successCount := 0
+	if code := groupApplyExitCode(results); code != ExitSuccess {
+		os.Exit(code)
+	}
+}
+
+// groupApplyExitCode maps group apply results to an exit code: 1 if everything
+// failed, 5 if some failed, 7 if nothing failed but a change awaits approval, else 0.
+func groupApplyExitCode(results []GroupApplyResult) int {
+	success, pending := 0, 0
 	for _, r := range results {
-		if r.Error == nil {
-			successCount++
+		if r.Error != nil {
+			continue
+		}
+		if r.Pending {
+			pending++
+		} else {
+			success++
 		}
 	}
-
-	if successCount == 0 {
-		os.Exit(ExitError)
-	} else if successCount < len(results) {
-		os.Exit(ExitPartialApply)
+	failed := len(results) - success - pending
+	switch {
+	case failed > 0 && success+pending == 0:
+		return ExitError
+	case failed > 0:
+		return ExitPartialApply
+	case pending > 0:
+		return ExitPendingApproval
+	default:
+		return ExitSuccess
 	}
-	// All succeeded — exit 0 (default)
 }
 
 // diffGroupResource compares merged group specs (profile+spec+overlay) against live VBR state.
@@ -417,16 +435,19 @@ func printGroupApplySummary(group string, results []GroupApplyResult) {
 
 	// Count results
 	successCount := 0
+	pendingCount := 0
 	failCount := 0
 	for _, r := range results {
-		if r.Error == nil {
-			successCount++
-		} else {
+		if r.Error != nil {
 			failCount++
+		} else if r.Pending {
+			pendingCount++
+		} else {
+			successCount++
 		}
 	}
 
-	fmt.Printf("\nTotal: %d specs, %d succeeded, %d failed\n", len(results), successCount, failCount)
+	fmt.Printf("\nTotal: %d specs, %d succeeded, %d pending approval, %d failed\n", len(results), successCount, pendingCount, failCount)
 
 	// Print full error details below the table
 	if len(errorDetails) > 0 {

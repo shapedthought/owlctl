@@ -134,7 +134,7 @@ Example structure:
   "profiles": {
     "vbr": {
       "product": "VeeamBackupReplication",
-      "apiVersion": "1.3-rev1",
+      "apiVersion": "1.3-rev3",
       "port": 9419,
       "endpoints": {
         "auth": "/api/oauth2/token",
@@ -144,7 +144,7 @@ Example structure:
       "headers": {
         "accept": "application/json",
         "contentType": "application/x-www-form-urlencoded",
-        "xAPIVersion": "1.3-rev1"
+        "xAPIVersion": "1.3-rev3"
       }
     },
     "ent_man": {
@@ -174,13 +174,16 @@ Default API versions owlctl ships with (override per profile in `profiles.json`)
 
 | Product | Version | API Version |
 |---------|---------|-------------|
-| VBR | 13.0 | 1.3-rev1 |
+| VBR | 13.2 | 1.3-rev3 |
 | Enterprise Manager | 12.0 | - |
 | VONE | 12.0 | v2.1 |
 | VB365 | 7.0 | - |
 | VB for AWS | 5.0 | 1.4-rev0 |
 | VB for Azure | 5.0 | - |
 | VB for GCP | 1.0 | 1.2-rev0 |
+
+> **Upgrading:** existing `profiles.json` files keep the old VBR API version. Re-run `owlctl init profiles` to pick up `1.3-rev3` (VBR 13.2). Note that `owlctl init profiles` overwrites `profiles.json`; if you customized it, edit `x-api-version` (and `apiVersion`) for `vbr` directly instead.
+
 
 **To change API version:** Edit the `profiles.json` file and update the `api_version` or `x-api-version` field.
 

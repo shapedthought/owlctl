@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os/user"
 	"strings"
@@ -108,6 +109,7 @@ type ApplyResult struct {
 	Changes      []FieldChange  // Fields that were changed
 	Skipped      []SkippedField // Fields that were skipped due to policy/known immutability
 	DryRun       bool           // True if this was a dry-run (no changes made)
+	Pending      bool           // True if VBR returned 202 (four-eyes approval pending); nothing applied
 	Error        error
 }
 
@@ -286,6 +288,16 @@ func applyResourceSpec(spec resources.ResourceSpec, cfg ResourceApplyConfig, pro
 		// PUT the updated resource
 		endpoint := fmt.Sprintf("%s/%s", cfg.Endpoint, existingID)
 		_, err = putResource(endpoint, mergedSpec, profile)
+		if errors.Is(err, vhttp.ErrPendingApproval) {
+			// 202 Accepted: four-eyes approval is pending. Nothing was applied, so
+			// do not run PostApply or record the change in state.
+			fmt.Printf("\nPending approval: %s (HTTP 202 Accepted)\n", spec.Metadata.Name)
+			fmt.Println("The change was submitted but not applied. Four-eyes authorization is enabled; an approver must approve it in VBR.")
+			fmt.Println("State was not updated. Re-run apply or diff after approval.")
+			result.Action = "pending-approval"
+			result.Pending = true
+			return result
+		}
 		if err != nil {
 			result.Error = fmt.Errorf("failed to update resource: %w", err)
 			return result

@@ -454,6 +454,10 @@ Exit Codes:
 				return // Dry-run output already printed
 			}
 
+			if result.Pending {
+				os.Exit(ExitPendingApproval) // Pending-approval message already printed
+			}
+
 			fmt.Printf("\nSuccessfully %s repository: %s\n", result.Action, result.ResourceName)
 		} else {
 			log.Fatal("Provide a spec file or use --group")
@@ -539,6 +543,10 @@ Exit Codes:
 
 			if result.DryRun {
 				return // Dry-run output already printed
+			}
+
+			if result.Pending {
+				os.Exit(ExitPendingApproval) // Pending-approval message already printed
 			}
 
 			fmt.Printf("\nSuccessfully %s scale-out repository: %s\n", result.Action, result.ResourceName)

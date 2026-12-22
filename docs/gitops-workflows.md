@@ -181,7 +181,7 @@ Thumbs.db
   "profiles": {
     "vbr": {
       "product": "VeeamBackupReplication",
-      "apiVersion": "1.3-rev1",
+      "apiVersion": "1.3-rev3",
       "port": 9419,
       "endpoints": {
         "auth": "/api/oauth2/token",
@@ -191,7 +191,7 @@ Thumbs.db
       "headers": {
         "accept": "application/json",
         "contentType": "application/x-www-form-urlencoded",
-        "xAPIVersion": "1.3-rev1"
+        "xAPIVersion": "1.3-rev3"
       }
     }
   }

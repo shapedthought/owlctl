@@ -255,7 +255,7 @@ func convertJobToYAMLFull(name, id string, rawData json.RawMessage) ([]byte, err
 	}
 
 	// Add header comment
-	header := fmt.Sprintf("# VBR Job Configuration (Full Export)\n# Exported from VBR\n# Job ID: %s\n# API Version: 1.3-rev1\n#\n# This export contains the complete job configuration.\n# All fields from the VBR API are preserved.\n\n", id)
+	header := fmt.Sprintf("# VBR Job Configuration (Full Export)\n# Exported from VBR\n# Job ID: %s\n# API Version: 1.3-rev3\n#\n# This export contains the complete job configuration.\n# All fields from the VBR API are preserved.\n\n", id)
 
 	// Marshal to YAML
 	yamlBytes, err := yaml.Marshal(resourceSpec)

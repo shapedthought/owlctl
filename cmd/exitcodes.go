@@ -32,6 +32,11 @@ const (
 	// Used when applying to update-only resources (repos, SOBRs, KMS)
 	// that must be created via VBR console first.
 	ExitResourceNotFound = 6
+
+	// ExitPendingApproval indicates VBR accepted the change (HTTP 202) but it is
+	// waiting for four-eyes approval, so nothing has been applied yet.
+	// Distinct from 0 (applied) and 1 (failed) so CI does not treat it as applied.
+	ExitPendingApproval = 7
 )
 
 // ApplyOutcome represents the overall outcome of an apply operation
@@ -46,6 +51,8 @@ const (
 	OutcomeAllFailed
 	// OutcomeNotFound means resource not found (update-only mode)
 	OutcomeNotFound
+	// OutcomePending means nothing failed but at least one change awaits four-eyes approval
+	OutcomePending
 )
 
 // ExitCodeForOutcome returns the appropriate exit code for an apply outcome
@@ -57,6 +64,8 @@ func ExitCodeForOutcome(outcome ApplyOutcome) int {
 		return ExitPartialApply
 	case OutcomeNotFound:
 		return ExitResourceNotFound
+	case OutcomePending:
+		return ExitPendingApproval
 	case OutcomeAllFailed:
 		return ExitError
 	default:
@@ -74,9 +83,12 @@ func DetermineApplyOutcome(results []ApplyResult) ApplyOutcome {
 	successCount := 0
 	failedCount := 0
 	notFoundCount := 0
+	pendingCount := 0
 
 	for _, r := range results {
-		if r.Error == nil {
+		if r.Error == nil && r.Pending {
+			pendingCount++
+		} else if r.Error == nil {
 			successCount++
 		} else if r.NotFound {
 			notFoundCount++
@@ -91,13 +103,16 @@ func DetermineApplyOutcome(results []ApplyResult) ApplyOutcome {
 		return OutcomeNotFound
 	}
 
-	// All succeeded
+	// Nothing failed
 	if failedCount == 0 {
+		if pendingCount > 0 {
+			return OutcomePending
+		}
 		return OutcomeSuccess
 	}
 
 	// All failed
-	if successCount == 0 {
+	if successCount == 0 && pendingCount == 0 {
 		return OutcomeAllFailed
 	}
 

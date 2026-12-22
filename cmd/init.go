@@ -208,7 +208,7 @@ func getDefaultProfiles() models.ProfilesFile {
 			},
 			"vbr": {
 				Product:    "VeeamBackupReplication",
-				APIVersion: "1.3-rev1",
+				APIVersion: "1.3-rev3",
 				Port:       9419,
 				Endpoints: models.Endpoints{
 					Auth:      "/api/oauth2/token",
@@ -218,7 +218,7 @@ func getDefaultProfiles() models.ProfilesFile {
 				Headers: models.Headers{
 					Accept:      "application/json",
 					ContentType: "application/x-www-form-urlencoded",
-					XAPIVersion: "1.3-rev1",
+					XAPIVersion: "1.3-rev3",
 				},
 			},
 			"azure": {

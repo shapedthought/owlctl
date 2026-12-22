@@ -3,6 +3,7 @@ package vhttp
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -26,9 +27,20 @@ func PutData(url string, data interface{}, profile models.Profile) {
 // PutDataWithError sends a PUT request with data and returns the response body and any error.
 // Unlike PutData, this function returns errors instead of calling log.Fatal(),
 // allowing callers to handle failures gracefully.
+//
+// An HTTP 202 Accepted (four-eyes approval pending) is returned as ErrPendingApproval
+// with the response body, because the change has not been applied.
 func PutDataWithError(url string, data interface{}, profile models.Profile) ([]byte, error) {
-	return sendRequestWithError("PUT", url, data, profile)
+	body, status, err := sendRequestWithStatus("PUT", url, data, profile)
+	if err == nil && status == http.StatusAccepted {
+		return body, ErrPendingApproval
+	}
+	return body, err
 }
+
+// ErrPendingApproval is returned when VBR answers 202 Accepted because the
+// change is waiting for four-eyes authorization and has not been applied.
+var ErrPendingApproval = errors.New("change pending four-eyes approval (HTTP 202)")
 
 // PostDataWithError sends a POST request with data and returns the response body and any error.
 // Unlike PostData, this function returns errors instead of calling log.Fatal(),
@@ -39,12 +51,18 @@ func PostDataWithError(url string, data interface{}, profile models.Profile) ([]
 
 // sendRequestWithError is like sendRequest but returns errors instead of calling log.Fatal()
 func sendRequestWithError(method string, url string, data interface{}, profile models.Profile) ([]byte, error) {
+	body, _, err := sendRequestWithStatus(method, url, data, profile)
+	return body, err
+}
+
+// sendRequestWithStatus is sendRequestWithError that also returns the HTTP status code.
+func sendRequestWithStatus(method string, url string, data interface{}, profile models.Profile) ([]byte, int, error) {
 	settings := utils.ReadSettings()
 
 	// With v1.0 profiles, credentials are always from environment variables
 	api_url := os.Getenv("OWLCTL_URL")
 	if api_url == "" {
-		return nil, fmt.Errorf("OWLCTL_URL environment variable not set")
+		return nil, 0, fmt.Errorf("OWLCTL_URL environment variable not set")
 	}
 
 	client := Client(settings.ApiNotSecure)
@@ -57,7 +75,7 @@ func sendRequestWithError(method string, url string, data interface{}, profile m
 		var err error
 		jsonData, err = json.Marshal(data)
 		if err != nil {
-			return nil, fmt.Errorf("failed to marshal request body: %w", err)
+			return nil, 0, fmt.Errorf("failed to marshal request body: %w", err)
 		}
 	}
 
@@ -75,20 +93,20 @@ func sendRequestWithError(method string, url string, data interface{}, profile m
 		return r, nil
 	})
 	if err != nil {
-		return nil, requestError(err)
+		return nil, 0, requestError(err)
 	}
 	defer res.Body.Close()
 
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
+		return nil, 0, fmt.Errorf("failed to read response body: %w", err)
 	}
 
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return body, fmt.Errorf("HTTP %d: %s %s\nResponse: %s", res.StatusCode, method, connstring, string(body))
+		return body, res.StatusCode, fmt.Errorf("HTTP %d: %s %s\nResponse: %s", res.StatusCode, method, connstring, string(body))
 	}
 
-	return body, nil
+	return body, res.StatusCode, nil
 }
 
 // DeleteData sends a DELETE request
