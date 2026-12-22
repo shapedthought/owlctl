@@ -140,10 +140,10 @@ type Storage struct {
 	} `json:"gfsPolicy" yaml:"gfsPolicy"`
 	AdvancedSettings struct {
 		BackupModeType  string `json:"backupModeType" yaml:"backupModeType"`
-		SynthenticFulls struct {
+		SyntheticFulls struct {
 			IsEnabled bool     `json:"isEnabled" yaml:"isEnabled"`
 			Days      []string `json:"days" yaml:"days"`
-		} `json:"synthenticFulls" yaml:"synthenticFulls"`
+		} `json:"syntheticFulls" yaml:"syntheticFulls"`
 		ActiveFulls struct {
 			IsEnabled bool `json:"isEnabled" yaml:"isEnabled"`
 			Weekly    struct {
@@ -176,7 +176,7 @@ type Storage struct {
 			RemoveData struct {
 				IsEnabled bool `json:"isEnabled" yaml:"isEnabled"`
 				AfterDays int  `json:"afterDays" yaml:"afterDays"`
-			} `json:"RemoveData" yaml:"RemoveData"`
+			} `json:"removeData" yaml:"removeData"`
 			DefragmentAndCompact struct {
 				IsEnabled bool `json:"isEnabled" yaml:"isEnabled"`
 				Weekly    struct {

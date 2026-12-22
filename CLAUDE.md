@@ -435,7 +435,7 @@ The codebase uses Go generics for flexible header handling:
 ### API Version Handling
 
 Different products require different API version headers:
-- VBR: `x-api-version: 1.1-rev0`
+- VBR: `x-api-version: 1.3-rev3` (VBR 13.2; existing users re-run `owlctl init profiles` to update `profiles.json`)
 - VONE: `x-api-version: 1.0-rev2`
 - VB365: No x-api-version header
 - See `cmd/init.go` for current version mappings

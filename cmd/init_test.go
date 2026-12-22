@@ -41,11 +41,11 @@ func TestGetDefaultProfiles(t *testing.T) {
 	if vbr.Port != 9419 {
 		t.Errorf("VBR port = %d, want 9419", vbr.Port)
 	}
-	if vbr.Headers.XAPIVersion != "1.3-rev1" {
-		t.Errorf("VBR X-API-Version = %s, want 1.3-rev1", vbr.Headers.XAPIVersion)
+	if vbr.Headers.XAPIVersion != "1.3-rev3" {
+		t.Errorf("VBR X-API-Version = %s, want 1.3-rev3", vbr.Headers.XAPIVersion)
 	}
-	if vbr.APIVersion != "1.3-rev1" {
-		t.Errorf("VBR APIVersion = %s, want 1.3-rev1", vbr.APIVersion)
+	if vbr.APIVersion != "1.3-rev3" {
+		t.Errorf("VBR APIVersion = %s, want 1.3-rev3", vbr.APIVersion)
 	}
 	if vbr.Product != "VeeamBackupReplication" {
 		t.Errorf("VBR Product = %s, want VeeamBackupReplication", vbr.Product)

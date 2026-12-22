@@ -403,7 +403,7 @@ vim $OWLCTL_SETTINGS_PATH/profiles.json
 
 # Find the profile and update api_version or x-api-version
 # VBR 12: "api_version": "1.1-rev2"
-# VBR 13: "api_version": "1.3-rev1"
+# VBR 13.2: "api_version": "1.3-rev3" (or re-run `owlctl init profiles`)
 ```
 
 ## API Issues
